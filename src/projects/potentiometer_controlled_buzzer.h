@@ -1,23 +1,22 @@
 #pragma once
 #include <projects/project.h>
 
-#include <buzzer.h>
-#include <potentiometer.h>
+#include <sensors/buzzer_active.h>
+#include <sensors/potentiometer.h>
 
 struct PotentiometerBuzzer_Project : Project {
-
-    // Depending on local, real life parameters
-    const float photo2sound = 900/350;
+    
+    BuzzerActv buzz;
+    Potentiometer potm;
 
     virtual void SetUp() override {
-        pins.put("potentiometer", Pin(A0, INPUT));
-        pins.put("buzzer", Pin(8, OUTPUT));
-        
-        initPins();
+        buzz = BuzzerActv(8U);
+        potm = Potentiometer(A0);
     };
 
     virtual void Loop() override {
-        int frequencyDelay = analogRead(pins.get("potentiometer").m_number) * POT2BUZZ + MIN_BUZZ;
-        buzz_Active(pins.get("buzzer").m_number, frequencyDelay);
+        int frequencyDelay = potm.readBuzzer() + MIN_BUZZ;
+        buzz.setDowntime(frequencyDelay);
+        buzz.buzzActive();
     };
 };

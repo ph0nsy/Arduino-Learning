@@ -86,11 +86,5 @@ namespace LaMancha
     }
 
     size_t getH1(size_t _hash) { return _hash >> 7; }
-
-    static constexpr size_t GROUP_SIZE = 16;
-
-    static constexpr uint8_t META_EMPTY = 0xFF;
-    static constexpr uint8_t META_TOMBSTONE = 0x80;
-    // META_OCCUPIED: 0x01 - 0x7F (H2 = hash & 0x7F, remapped 0 to 1)
   }
 };

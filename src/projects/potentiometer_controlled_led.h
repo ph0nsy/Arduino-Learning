@@ -1,29 +1,22 @@
 #pragma once
 #include <projects/project.h>
 
-#include <led.h>
-#include <potentiometer.h>
+#include <rgb.h>
+#include <sensors/led.h>
+#include <sensors/potentiometer.h>
 
 struct PotentiometerLED_Project : Project {
 
+    LED led;
+    Potentiometer potm;
+
     virtual void SetUp() override {
-        Project::SetUp();
-        pins.put("potentiometer", Pin(A2, INPUT));
-        pins.put("led", Pin(6, INPUT));
-        
-        initPins();
+        led = LED(6U);
+        potm = Potentiometer(A2);
     };
 
     virtual void Loop() override {
-        
-        float Pot_val = analogRead(pins.get("potentiometer").m_number);
-        float LED_val = POT2CLR * Pot_val;
-
-        Serial.println(Pot_val);
-        Serial.println(LED_val);
-
-        analogWrite(pins.get("led").m_number, LED_val);
-        
+        led.setLED_Analog(potm.readColor());
         delay(DELAY);
     };
 };
