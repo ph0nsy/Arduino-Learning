@@ -1,78 +1,96 @@
-# Arduino Learning
+# Arduino Template
 
-This repository is where I experiment with Arduino, learning the fundamentals of working with hardware and build things to understand how they work in practice.
-I'm using Git history to document the process, so jump to any of the documented commits (or a random one, whatever floats your boat) to check how it was implemented.
+This repository started as a personal log for experimenting with Arduino fundamentals and hardware circuits, and has evolved into a reusable template with example projects built on top of shared sensor/actuator wrappers and a common `Project` base struct.
 
-[_Explore the commit history_](https://github.com/ph0nsy/Arduino-Learning/commits/main)
+## Template Structure
 
-## 1. Basics - Binary counter
+* **Core Project Base (`project.h`):** Defines `Project` with virtual `SetUp()` and `Loop()` hooks and shared constants. This way, each example or new project follows a consistent structure.
+* **Hardware Wrappers (`sensors/`):** Reusable structs for components including `LED`, `LED_RGB`, `Buzzer`, `Joystick`, `Photoresistor`, `Potentiometer`, `Pushbutton`, `Servo180`, and `Servo360`.
+* **Example Projects (`projects/`):** Ready-made `Project` implementations demonstrating how components can be used together.
 
-_[View Commit](https://github.com/ph0nsy/Arduino-Learning/tree/c3ec58170c44292dec32c15b78eebdbdbf204bd0)_
+### Using This as a Template
 
-### 1.1. Summary
+1. Create a new project header inheriting from `Project` (`project.h`) and include only the component headers you need.
+2. Configure pins and initial states inside `SetUp()`, then put recurring hardware logic inside `Loop()`.
+3. Check the sensor and project indexes for pin usage, constants, and include-order details (for example, including `rgb.h` or `buzzer.h` before `potentiometer.h` when using `readColor()` or `readBuzzer()`).
 
-Takes advantage of binary numbers to make a counter for numbers from 0 to 15 — 4 bits, one per LED, representing 1 byte.
+---
 
-For example, number 11:
+## Examples in `projects/`
 
-| Bit 3 | Bit 2 | Bit 1  | Bit 0  |
-|:-----:|:-----:|:------:|:------:|
-| Pin 8 | Pin 9 | Pin 10 | Pin 11 |
-| HIGH  |  LOW  |  HIGH  |  HIGH  |
+Alongside the documented sections above, the `projects/` folder contains additional ready-to-run examples using the same `Project` template:
+| Project | Description |
+|:-:|:-:|
+| `pushbutton_controlled_led.h` | Toggle LED on button release |
+| `pushbuttons_dimmable_led.h` | Step LED brightness with left/right buttons and buzzer endpoint feedback |
+| `rgb_led.h` | Set RGB channels via `Serial` input |
+| `photoresistor_controlled_buzzer.h` | Modulate buzzer downtime from light |
+| `potentiometer_controlled_buzzer.h` | Modulate buzzer downtime from potentiometer |
+| `joystick_controlled_servo.h` | Control a servo from joystick X/Y deflection |
+| `photoresistor_servomotor_con.h` | Interpolate `Servo180` angles from photoresistor readings |
 
-### 1.2. Implementation
+## Getting Started
 
-||
-|:---:|
-|![Board](assets/board_picture_01.png)|
-| Picture for board set up. | 
+The template uses PlatformIO instead of the Arduino IDE, either from the VS Code extension or from the pio command line tool.
 
-||
-|:---:|
-|![Diagram](assets/led_diagram.png)|
-| Diagram for simple _LED_ circuit. |
+- [PlatformIO Quick Start for VS Code](https://docs.platformio.org/en/latest/integration/ide/vscode.html)
+- [`platformio.ini` reference](https://docs.platformio.org/en/latest/projectconf/index.html)
 
-### 1.3. Learnt on this section
+PlatformIO compiles `src/main.cpp` as regular C++ instead of an `.ino` sketch, so `Arduino.h` must be included explicitly and functions must be declared before they are used. The entry point creates the chosen project and forwards setup() and loop() to it:
 
-||
-|:---:|
-|![Ohm's Law](assets/ohm_law.png)|
-| Ohm's Law illustrated. | 
+```cpp
+#include <Arduino.h>
+#include <projects/my_project.h>
 
-## 2. Potentiometers - Dimmable LED
+MyProject project;
 
-_[View `potentiometer` Branch](https://github.com/ph0nsy/Arduino-Learning/tree/potentiometer)_
+void setup() { 
+    Serial.begin(BAUD_RATE); 
+    project.SetUp(); 
+}
 
-### 2.1. Summary
+void loop() { project.Loop(); }
+```
 
-Find the relationship between potentiometer value (0-1023) and LED value (0-255) to create a dimmable LED according to the potentiometer state (255/1023).
+With `include/projects/my_project.h` following the template:
 
-### 2.2 Implementation
+```cpp
+#pragma once
+#include <project.h>
+#include <sensors/led.h>
+ 
+struct MyProject : public Project {
+private:
+  LED m_led;
+ 
+public:
+  void SetUp() override {
+    m_led.attach(13); 
+  }
 
-||
-|:---:|
-|![Potentiometer](assets/potentiometer_diagram.png)|
-| Potentiometer inner workings diagram. | 
+  void Loop() override {
+    m_led.toggleLED();
+    delay(500);
+  }
+};
+```
 
-|||
-|:---:|:---:|
-|![Board_1](assets/board_picture_02_1.png)|![Board_2](assets/board_picture_02_2.jpg)|
-| Arduino board circuit connections. | Real life circuit. | 
+### Building and Uploading
+ 
+| VS Code (PlatformIO) | Command line |
+|:-|:-|
+| Build | `pio run` |
+| Upload | `pio run -t upload` |
+| Monitor | `pio device monitor` |
+| Clean | `pio run -t clean` |
 
-> 📑 **Note**
->
-> While following Paul McWhorter's tutorials, I realized that my Arduino Kit didn't include a potentiometer — unlike his — so I had to buy one. The only affordable one I was able to find (courtesy of [Conectrol](https://conectrol.com/)) was a bit different than the one in the tutorials.
-> This doesn't make anything different — neither for implementation nor for circuit design — but it may be confusing at first so, just in case you are in a similar situation:
-> ![Potentiometers](assets/Potentiometers.png)
 
-### 2.3. Learnt on this section
+## Design Tools
 
-||
-|:---:|
-|![Slope](assets/potentiometer_slope_diagram.png)|
-| Slope for potentiometer values. | 
-
-## 3. A
+-  [Circuit Diagram](https://www.circuit-diagram.org/)
+-  [Wokwi](https://wokwi.com/)
+-  [Circuito.io](https://www.circuito.io/app)
+-  [Cirkit Designer](https://app.cirkitdesigner.com/)
 
 ## Special Thanks
 
